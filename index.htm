@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chatbot Mundo Criado</title>
+<style>
+  body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(180deg,#031025,#071428);
+    color:#e6eef6;
+  }
+  .container{
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    gap:20px;
+    padding:20px;
+    flex-wrap: wrap;
+  }
+  .chat-card{
+    background:rgba(255,255,255,0.05);
+    padding:16px;
+    border-radius:12px;
+    width:360px;
+    max-width:100%;
+    height:520px;
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 6px 30px rgba(3,6,23,0.6);
+    position:relative;
+  }
+  h1{margin:0 0 12px;font-size:18px;text-align:center}
+  .messages{
+    flex:1;
+    overflow:auto;
+    padding:8px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    scroll-behavior: smooth;
+  }
+  
+  .msg{
+    max-width:80%;
+    padding:8px 10px;
+    border-radius:10px;
+    word-wrap:break-word;
+    opacity:0;
+    transform: translateY(20px);
+    animation: fadeInUp 0.5s forwards;
+  }
+  @keyframes fadeInUp{
+    to{
+      opacity:1;
+      transform:translateY(0);
+    }
+  }
+
+  .msg.user{align-self:flex-end;background:rgba(6,182,212,0.2);color:#dff9fb}
+  .msg.bot{align-self:flex-start;background:rgba(255,255,255,0.08)}
+  .btn{background:#06b6d4;border:none;color:#042026;padding:8px 10px;border-radius:8px;cursor:pointer;font-weight:600;margin:4px 0;transition:0.3s;}
+  .pulse-glow {
+    animation: pulseGlow 1.5s infinite;
+    box-shadow: 0 0 10px #0ff, 0 0 20px #06b6d4;
+  }
+  @keyframes pulseGlow {
+    0% { box-shadow: 0 0 5px #06b6d4, 0 0 10px #0ff; }
+    50% { box-shadow: 0 0 15px #0ff, 0 0 30px #06b6d4; }
+    100% { box-shadow: 0 0 5px #06b6d4, 0 0 10px #0ff; }
+  }
+
+  .video-container{
+    width:480px;
+    max-width:100%;
+    background:rgba(255,255,255,0.05);
+    border-radius:12px;
+    padding:12px;
+    box-shadow:0 6px 30px rgba(3,6,23,0.6);
+  }
+  iframe{width:100%;height:270px;border-radius:8px;}
+  #afterVideo button{margin-right:5px;}
+  @media (max-width: 900px){
+    .container{flex-direction:column;align-items:center;}
+    .chat-card, .video-container{width:100%; max-width:480px;}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="chat-card">
+    <h1>🤖 Chatbot</h1>
+    <div id="messages" class="messages"></div>
+  </div>
+
+  <div id="videoSection" class="video-container" style="display:none;">
+    <iframe id="videoFrame" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    <p><a id="videoLink" href="#" target="_blank">Assistir no YouTube</a></p>
+    <div id="afterVideo"></div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  const messagesEl = document.getElementById('messages');
+  const whatsappLink = "https://wa.me/5511984872151";
+  const mercadoLivreLink = "https://produto.mercadolivre.com.br/MLB-5603244650-8-pista-corrida-reta-compativel-carros-hot-wheels-20cm-_JM";
+
+  const qa = [
+    { question: "Vamos iniciar!", answer: "Antes disso gostaria de ver um vídeo que demonstra rapidamente uma boa pista Hot Wheels?", options: ["Quero assistir o vídeo", "Não quero assistir o vídeo"] },
+    { question: "Quero assistir o vídeo", answer: "Perfeito! Aqui está o vídeo 👇",
+      video: { src: "https://www.youtube.com/embed/foyj4Fif31Y?enablejsapi=1&autoplay=1", link: "https://youtube.com/shorts/foyj4Fif31Y?si=l3W5glQFrBkNUYyx" },
+      buttons: [{ text: "Ir para Mercado Livre", link: mercadoLivreLink }, { text: "Falar com Rafael no WhatsApp", link: whatsappLink }] },
+    { question: "Não quero assistir o vídeo", answer: "Sem problemas! Escolha abaixo como deseja continuar 👇",
+      buttons: [{ text: "Ir para Mercado Livre", link: mercadoLivreLink }, { text: "Falar com Rafael no WhatsApp", link: whatsappLink }] }
+  ];
+
+  function typeEffect(element, text, callback){
+    let i = 0;
+    const typeSound = new Audio("https://www.soundjay.com/keyboard/keyboard-3.mp3"); 
+    typeSound.volume = 0.2;
+
+    function typing(){
+      if(i < text.length){
+        element.innerHTML += text.charAt(i);
+        typeSound.currentTime = 0; 
+        typeSound.play().catch(()=>{});
+        i++;
+        setTimeout(typing, 20);
+      } else {
+        if(callback) callback();
+      }
+    }
+    typing();
+  }
+
+  function showTyping(text, callback){
+    const typingDiv=document.createElement('div'); typingDiv.className='msg bot typing'; typingDiv.textContent="Atendente digitando"; 
+    messagesEl.appendChild(typingDiv); 
+    messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+    let dots=0; 
+    const interval=setInterval(()=>{dots=(dots+1)%4; typingDiv.textContent="Atendente digitando"+ ".".repeat(dots);},500);
+    const duration=Math.min(Math.max(text.length*40,1500),4000);
+    setTimeout(()=>{clearInterval(interval); typingDiv.remove(); if(callback)callback();},duration);
+  }
+
+  function appendMessage(text, who='bot', options=null, button=null, video=null, buttons=null){
+    const div=document.createElement('div'); 
+    div.className='msg '+(who==='user'?'user':'bot'); 
+    messagesEl.appendChild(div); 
+    messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+
+    if(who==='bot'){
+      showTyping(text, ()=>{
+        typeEffect(div,text,()=>{
+          if(options){
+            const optionsDiv=document.createElement('div'); optionsDiv.className='options';
+            options.forEach(opt=>{
+              const btn=document.createElement('button'); btn.className='btn'; btn.textContent=opt;
+              btn.onclick=()=>handleOption(opt); optionsDiv.appendChild(btn);
+            });
+            messagesEl.appendChild(optionsDiv); 
+            messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+          }
+          if(video){
+            const videoSection=document.getElementById("videoSection");
+            const videoFrame=document.getElementById("videoFrame");
+            const videoLink=document.getElementById("videoLink");
+            const afterVideo=document.getElementById("afterVideo");
+            videoSection.style.display="block"; videoFrame.src=video.src; videoLink.href=video.link; afterVideo.innerHTML="";
+            buttons.forEach(b=>{
+              const btn=document.createElement("button"); btn.className="btn"; btn.textContent=b.text;
+              btn.onclick=()=>window.open(b.link,"_blank"); afterVideo.appendChild(btn);
+            });
+            if(!window.YT){const tag=document.createElement("script"); tag.src="https://www.youtube.com/iframe_api"; document.body.appendChild(tag);}
+            window.onYouTubeIframeAPIReady=function(){
+              new YT.Player('videoFrame',{ events:{ 'onStateChange': function(e){
+                if(e.data===YT.PlayerState.ENDED){
+                  videoSection.style.display="none"; videoFrame.src="";
+                  appendMessage("Agora que o vídeo acabou e você já conhece um pouco da pista, vou deixar duas opções para você 👇",'bot',null,null,null,
+                    [{text:"Ir para Mercado Livre",link:mercadoLivreLink},{text:"Falar com Rafael no WhatsApp",link:whatsappLink}]);
+                  setTimeout(()=>{const afterBtns=document.querySelectorAll('#afterVideo button'); afterBtns.forEach(btn=>btn.classList.add('pulse-glow'));},200);
+                }
+              }}});
+            };
+          }
+          if(buttons && !video){
+            buttons.forEach(b=>{
+              const btn=document.createElement("button"); btn.className="btn"; btn.textContent=b.text;
+              btn.onclick=()=>window.open(b.link,"_blank"); messagesEl.appendChild(btn);
+            });
+            messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+          }
+        });
+      });
+    }else{
+      div.textContent=text; 
+      messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+    }
+  }
+
+  function handleOption(selected){
+    appendMessage(selected,'user');
+    document.querySelectorAll('.options').forEach(o=>o.remove());
+    const match=qa.find(q=>q.question.toLowerCase()===selected.toLowerCase());
+    if(match){ setTimeout(()=>appendMessage(match.answer,'bot',match.options||null,match.button||null,match.video||null,match.buttons||null),500);}
+  }
+
+  function resetChat(){
+    messagesEl.innerHTML="";
+    document.getElementById("videoSection").style.display="none";
+    appendMessage("Olá! Eu sou seu assistente da Mundo Criado e vou te ajudar na montagem da sua pista compatível com os carros da Hot Wheels!!!",'bot',["Vamos iniciar!"]);
+  }
+
+  const backBtn=document.createElement('button'); backBtn.textContent="⏮ Voltar ao início"; backBtn.className="btn";
+  backBtn.style.position="fixed"; backBtn.style.bottom="20px"; backBtn.style.right="20px"; backBtn.style.zIndex="1000";
+  backBtn.onclick=resetChat; document.body.appendChild(backBtn);
+
+  resetChat();
+});
+</script>
+</body>
+</html>
